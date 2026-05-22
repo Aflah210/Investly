@@ -23,4 +23,60 @@ This repository is organized into a monorepo structure containing three distinct
 
 ## Setup Instructions
 
-*(Instructions for setting up the environment will be added as phases are completed)*
+### Prerequisites
+- Node.js (v18+)
+- Python (v3.9+)
+- MongoDB (Atlas or Local instance)
+
+### 1. Backend Server Setup
+```bash
+cd server
+npm install
+```
+Create a `.env` file based on `.env.example`:
+```
+PORT=5000
+MONGODB_URI=your_mongodb_connection_string
+JWT_SECRET=your_jwt_secret
+```
+Run the server:
+```bash
+npm run dev
+```
+
+### 2. AI Service (FastAPI) Setup
+```bash
+cd ai-service
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+Create a `.env` file based on `.env.example`:
+```
+PORT=8000
+GENAI_API_KEY=your_gemini_api_key
+```
+Run the service:
+```bash
+uvicorn main:app --reload --port 8000
+```
+
+### 3. Frontend Setup
+```bash
+cd client
+npm install
+```
+Create a `.env` file based on `.env.example`:
+```
+VITE_API_URL=http://localhost:5000
+VITE_AI_API_URL=http://localhost:8000
+```
+Run the client:
+```bash
+npm run dev
+```
+
+## Deployment Architecture
+- **Frontend:** Can be deployed seamlessly to Vercel (see `vercel.json` for routing configurations).
+- **Backend & AI Service:** Both contain `Procfile`s and can be deployed to Render or Railway. Set environment variables exactly as shown in `.env.example` in production.
+- **Database:** MongoDB Atlas is recommended for production.
