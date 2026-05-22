@@ -5,6 +5,11 @@ import json
 import numpy as np
 import pandas as pd
 import ta
+import os
+from dotenv import load_dotenv
+import google.generativeai as genai
+
+load_dotenv()
 
 app = FastAPI(title="ArthAI Stock Data Service", version="1.0.0")
 
@@ -16,6 +21,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+GENAI_API_KEY = os.getenv("GENAI_API_KEY")
+if GENAI_API_KEY:
+    genai.configure(api_key=GENAI_API_KEY)
+
 def safe_get(info_dict, key, default=None):
     val = info_dict.get(key, default)
     if val is None or (isinstance(val, float) and np.isnan(val)):
@@ -23,29 +32,21 @@ def safe_get(info_dict, key, default=None):
     return val
 
 def calculate_fundamental_scores(info):
-    """
-    Evaluates revenue growth, profitability, debt, ROE, valuation to create sub-scores (0-10).
-    """
-    # 1. Financial Strength (Debt & Cash)
     dte = safe_get(info, "debtToEquity", 100)
     cr = safe_get(info, "currentRatio", 1)
-    strength_score = 10 - min(10, dte / 20) + min(5, cr * 2) # Rough approximation
+    strength_score = 10 - min(10, dte / 20) + min(5, cr * 2)
     strength_score = max(0, min(10, strength_score))
 
-    # 2. Valuation Score
     pe = safe_get(info, "trailingPE", 50)
     pb = safe_get(info, "priceToBook", 10)
-    # Lower is better (typically), cap at 10
     val_score = 10 - min(10, pe / 10) - min(5, pb / 2)
-    val_score = max(0, min(10, val_score + 5)) # Normalizing
+    val_score = max(0, min(10, val_score + 5))
 
-    # 3. Growth Score
     rev_growth = safe_get(info, "revenueGrowth", 0) * 100
     eps_growth = safe_get(info, "earningsQuarterlyGrowth", 0) * 100
     growth_score = min(10, (rev_growth + eps_growth) / 5)
     growth_score = max(0, growth_score)
 
-    # 4. Risk Score (Lower risk = higher score)
     beta = safe_get(info, "beta", 1)
     risk_score = 10 - min(10, abs(beta - 1) * 5)
     
@@ -57,16 +58,10 @@ def calculate_fundamental_scores(info):
     }
 
 def calculate_technical_analysis(hist: pd.DataFrame):
-    """
-    Calculates RSI, 50 EMA, 200 EMA, MACD using the ta library.
-    Generates bullish/bearish signals.
-    """
     if len(hist) < 200:
-        return {"error": "Not enough historical data for accurate 200 EMA."}
+        return None
         
     close = hist['Close']
-    
-    # Calculate indicators
     rsi = ta.momentum.RSIIndicator(close).rsi().iloc[-1]
     ema50 = ta.trend.EMAIndicator(close, window=50).ema_indicator().iloc[-1]
     ema200 = ta.trend.EMAIndicator(close, window=200).ema_indicator().iloc[-1]
@@ -74,11 +69,16 @@ def calculate_technical_analysis(hist: pd.DataFrame):
     macd_signal = ta.trend.MACD(close).macd_signal().iloc[-1]
     current_price = close.iloc[-1]
     
-    # Generate signals
     trend = "Bullish" if current_price > ema200 else "Bearish"
     accumulation_zone = True if rsi < 40 and current_price > ema200 else False
     
-    macd_signal_str = "Bullish Crossover" if macd > macd_signal else "Bearish Crossover"
+    # Simple TA score out of 10 based on these indicators
+    ta_score = 5
+    if trend == "Bullish": ta_score += 2
+    if accumulation_zone: ta_score += 1
+    if macd > macd_signal: ta_score += 1
+    if rsi > 40 and rsi < 70: ta_score += 1
+    ta_score = max(0, min(10, ta_score))
     
     return {
         "rsi": round(rsi, 2),
@@ -86,77 +86,81 @@ def calculate_technical_analysis(hist: pd.DataFrame):
         "ema200": round(ema200, 2),
         "macd": round(macd, 2),
         "trend": trend,
-        "macdSignal": macd_signal_str,
+        "macdSignal": "Bullish Crossover" if macd > macd_signal else "Bearish Crossover",
         "accumulationZone": accumulation_zone,
-        "currentPrice": round(current_price, 2)
+        "currentPrice": round(current_price, 2),
+        "taScore": round(ta_score, 1)
     }
 
-@app.get("/")
-def read_root():
-    return {"message": "Welcome to ArthAI Stock Data Service"}
+def calculate_overall_score(fundamentals, ta_score):
+    # Weights: Fundamentals (Growth+Strength) 40%, Valuation 25%, Technical Trend 20%, Risk 15%
+    f_score = (fundamentals['strengthScore'] + fundamentals['growthScore']) / 2
+    overall = (f_score * 0.40) + (fundamentals['valuationScore'] * 0.25) + (ta_score * 0.20) + (fundamentals['riskScore'] * 0.15)
+    overall = round(overall, 1)
+    
+    if overall >= 8.0: grade = "Strong Buy (A)"
+    elif overall >= 6.0: grade = "Accumulate (B)"
+    elif overall >= 4.0: grade = "Hold (C)"
+    else: grade = "Avoid (D)"
+    
+    return {
+        "score": overall,
+        "grade": grade,
+        "confidence": "High" if fundamentals['riskScore'] > 6 else "Medium"
+    }
 
-@app.get("/api/stocks/{ticker}/fundamentals")
-def get_fundamentals(ticker: str):
+@app.get("/api/stocks/{ticker}/analyze")
+def generate_full_analysis(ticker: str):
+    if not ticker.endswith(".NS") and not ticker.endswith(".BO"):
+        ticker = f"{ticker}.NS"
+        
     try:
-        if not ticker.endswith(".NS") and not ticker.endswith(".BO"):
-             ticker = f"{ticker}.NS"
-             
         stock = yf.Ticker(ticker)
         info = stock.info
-        
-        fundamentals = {
-            "symbol": ticker,
-            "companyName": safe_get(info, "longName", ticker),
-            "currentPrice": safe_get(info, "currentPrice", 0),
-            "marketCap": safe_get(info, "marketCap", 0),
-            "peRatio": safe_get(info, "trailingPE", 0),
-            "roe": safe_get(info, "returnOnEquity", 0),
-            "eps": safe_get(info, "trailingEps", 0),
-            "revenueGrowth": safe_get(info, "revenueGrowth", 0),
-            "dividendYield": safe_get(info, "dividendYield", 0),
-            "volume": safe_get(info, "volume", 0),
-        }
-        
-        scores = calculate_fundamental_scores(info)
-        
-        return {"fundamentals": fundamentals, "scores": scores}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching fundamentals: {str(e)}")
-
-@app.get("/api/stocks/{ticker}/technical")
-def get_technical_analysis(ticker: str):
-    try:
-        if not ticker.endswith(".NS") and not ticker.endswith(".BO"):
-             ticker = f"{ticker}.NS"
-             
-        stock = yf.Ticker(ticker)
-        hist = stock.history(period="2y") # Need at least 200 days for 200 EMA
+        hist = stock.history(period="2y")
         
         if hist.empty:
-             raise HTTPException(status_code=404, detail="Historical data not found")
-             
+            raise HTTPException(status_code=404, detail="Historical data not found")
+            
+        f_scores = calculate_fundamental_scores(info)
         ta_data = calculate_technical_analysis(hist)
         
-        return {"symbol": ticker, "technicalAnalysis": ta_data}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error performing TA: {str(e)}")
-
-@app.get("/api/stocks/{ticker}/historical")
-def get_historical_data(ticker: str, period: str = "1y"):
-    try:
-        if not ticker.endswith(".NS") and not ticker.endswith(".BO"):
-             ticker = f"{ticker}.NS"
-             
-        stock = yf.Ticker(ticker)
-        hist = stock.history(period=period)
-        
-        if hist.empty:
-            raise HTTPException(status_code=404, detail="Historical data not found for ticker")
+        if not ta_data:
+            raise HTTPException(status_code=400, detail="Not enough data for technical analysis")
             
-        hist = hist.reset_index()
-        hist['Date'] = hist['Date'].dt.strftime('%Y-%m-%d')
+        overall_score = calculate_overall_score(f_scores, ta_data['taScore'])
         
-        data = hist[['Date', 'Open', 'High', 'Low', 'Close', 'Volume']].to_dict(orient="records")
-        return {"symbol": ticker, "period": period, "data": data}
+        # Generate AI Report
+        report_text = "AI report generation is unavailable (API key missing)."
+        if GENAI_API_KEY:
+            model = genai.GenerativeModel("gemini-1.5-pro")
+            prompt = f"""
+            Write a professional long-term investment analysis report for {ticker}.
+            Company: {info.get('longName', ticker)}
+            Current Price: {info.get('currentPrice')}
+            Fundamental Scores (out of 10): Strength {f_scores['strengthScore']}, Valuation {f_scores['valuationScore']}, Growth {f_scores['growthScore']}, Risk {f_scores['riskScore']}.
+            Technical Analysis: Trend is {ta_data['trend']}, RSI is {ta_data['rsi']}, Accumulation Zone: {ta_data['accumulationZone']}.
+            Overall Investment Score: {overall_score['score']}/10. Grade: {overall_score['grade']}.
+            
+            RULES:
+            - Focus on long-term outlook, risk summary, accumulation suggestion, and valuation analysis.
+            - NEVER guarantee profit or returns. Do not give direct financial advice.
+            - USE terms like "historically favorable", "long-term bullish indicators", "potential accumulation zone".
+            - Keep it concise, professional, and structured with clear headings.
+            """
+            try:
+                response = model.generate_content(prompt)
+                report_text = response.text
+            except Exception as e:
+                report_text = f"Error generating AI report: {str(e)}"
+        
+        return {
+            "symbol": ticker,
+            "companyName": info.get("longName", ticker),
+            "fundamentals": f_scores,
+            "technical": ta_data,
+            "investmentScore": overall_score,
+            "aiReport": report_text
+        }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching historical data: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
