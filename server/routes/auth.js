@@ -4,15 +4,13 @@ import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'your_super_secret_jwt_key_here';
 
-// Register
-router.post('/register', async (req, res) => {
+router.post('/signup', async (req, res) => {
   try {
-    const { username, password } = req.body;
+    const { name, email, password } = req.body;
     
     // Check if user exists
-    const existingUser = await User.findOne({ username });
+    const existingUser = await User.findOne({ email });
     if (existingUser) {
       return res.status(400).json({ message: 'User already exists' });
     }
@@ -21,53 +19,54 @@ router.post('/register', async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    // Create new user
+    // Create user
     const newUser = new User({
-      username,
-      password: hashedPassword,
+      name,
+      email,
+      password: hashedPassword
     });
-
+    
     await newUser.save();
 
-    // Create token
-    const token = jwt.sign({ id: newUser._id }, JWT_SECRET, { expiresIn: '1d' });
-
-    res.status(201).json({
-      token,
-      user: { id: newUser._id, username: newUser.username }
-    });
+    res.status(201).json({ message: 'User created successfully' });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Server error during registration' });
+    res.status(500).json({ message: 'Server error during signup' });
   }
 });
 
-// Login
 router.post('/login', async (req, res) => {
   try {
-    const { username, password } = req.body;
+    const { email, password } = req.body;
 
-    // Check for user
-    const user = await User.findOne({ username });
+    // Check if user exists
+    const user = await User.findOne({ email });
     if (!user) {
       return res.status(400).json({ message: 'Invalid credentials' });
     }
 
-    // Validate password
+    // Check password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(400).json({ message: 'Invalid credentials' });
     }
 
     // Create token
-    const token = jwt.sign({ id: user._id }, JWT_SECRET, { expiresIn: '1d' });
+    const payload = {
+      id: user._id,
+      email: user.email
+    };
 
-    res.json({
+    const token = jwt.sign(payload, process.env.JWT_SECRET || 'fallback_secret', { expiresIn: '1d' });
+
+    res.status(200).json({
       token,
-      user: { id: user._id, username: user.username }
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email
+      }
     });
   } catch (error) {
-    console.error(error);
     res.status(500).json({ message: 'Server error during login' });
   }
 });

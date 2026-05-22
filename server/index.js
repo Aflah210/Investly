@@ -16,18 +16,12 @@ app.use(express.json());
 // Routes
 app.use('/api/auth', authRoutes);
 
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', service: 'ArthAI Backend' });
-});
-
-// Database connection
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/arthai';
-
-mongoose.connect(MONGO_URI)
+// MongoDB connection
+mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/arthai')
   .then(() => {
     console.log('Connected to MongoDB');
     app.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
+      console.log(`Server is running on port ${PORT}`);
     });
   })
   .catch((err) => {
