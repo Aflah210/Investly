@@ -1,29 +1,26 @@
-# ArthAI - AI-Powered Indian Stock Investment Analysis Platform
+# ArthAI - AI-Powered Indian Stock Analysis Platform
 
-Welcome to the **ArthAI** project repository! This platform helps users analyze Indian stocks for long-term investing by providing historical data, financial fundamentals, technical indicators, and AI-generated investment reports.
+ArthAI is a full-stack platform designed to help users analyze Indian stocks for long-term investing. It integrates market data, technical and fundamental analysis, and AI-generated investment reports to provide a comprehensive view of a stock's long-term potential.
 
-## Project Architecture
+## Project Structure
 
-This is a full-stack application composed of three main services:
+This repository is organized into a monorepo structure containing three distinct services:
 
-### 1. Frontend (`/client`)
-- **What it is**: The user interface built with React, Vite, and Tailwind CSS.
-- **Why it exists**: To provide users with a beautiful, responsive dashboard to view stock charts, manage watchlists, and read AI reports.
-- **How it communicates**: It makes HTTP REST API calls to the **Node.js Express Backend**. It handles state management using Redux Toolkit.
+1. **`client/` (Frontend)**
+   - **Role:** The user-facing web application built with React, Vite, Tailwind CSS, and Redux.
+   - **Purpose:** Provides the interactive dashboard, charts, watchlists, and AI reports to the user.
+   - **Communication:** Sends RESTful API requests to the `server/` to fetch data, authenticate users, and retrieve analysis.
 
-### 2. Backend (`/server`)
-- **What it is**: The core API server built with Node.js, Express, and MongoDB.
-- **Why it exists**: It handles user authentication, manages user data (like watchlists and portfolios), and acts as a secure intermediary layer.
-- **How it communicates**:
-  - Serves REST APIs to the **Frontend** (`/client`).
-  - Fetches and stores data in **MongoDB**.
-  - Makes HTTP requests to the **Python AI Service** when complex analysis or AI report generation is needed.
+2. **`server/` (Backend API)**
+   - **Role:** The core Node.js & Express.js backend connecting to MongoDB.
+   - **Purpose:** Handles user authentication (JWT), database operations (saving watchlists, portfolios), and acts as a gateway/proxy for the AI service.
+   - **Communication:** Communicates with the `client/` to serve data, and makes internal HTTP requests to the `ai-service/` for heavy data crunching and AI generation.
 
-### 3. AI Service (`/ai-service`)
-- **What it is**: A dedicated microservice built with Python and FastAPI.
-- **Why it exists**: Python is the industry standard for data science and AI. This service leverages powerful libraries like `pandas`, `yfinance`, and `scikit-learn` to fetch raw market data, compute technical indicators, and interface with LLMs (like OpenAI/Gemini) for report generation.
-- **How it communicates**: It exposes internal APIs that are called by the **Node.js Backend**. It handles the heavy data processing so the Node server remains fast and responsive.
+3. **`ai-service/` (Python Data & AI Engine)**
+   - **Role:** A FastAPI Python service handling heavy data processing.
+   - **Purpose:** Fetches market data using `yfinance`, performs technical and fundamental calculations, calculates the overall investment score, and communicates with LLMs (OpenAI/Gemini) to generate plain-text investment reports.
+   - **Communication:** Exposes internal endpoints consumed by the `server/`. It does not typically communicate directly with the `client/`.
 
-## Getting Started
+## Setup Instructions
 
-*(Instructions on how to run each service will be added here as the project develops)*
+*(Instructions for setting up the environment will be added as phases are completed)*
