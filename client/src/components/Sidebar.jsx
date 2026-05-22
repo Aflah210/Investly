@@ -1,29 +1,44 @@
 import React from 'react';
-import './Sidebar.css';
+import { Link, useLocation } from 'react-router-dom';
 
 const Sidebar = () => {
+  const location = useLocation();
+  const navItems = [
+    { name: 'Dashboard', path: '/dashboard', icon: '📊' },
+    { name: 'Watchlist', path: '/watchlist', icon: '⭐' },
+    { name: 'Stock Analysis', path: '/stock/RELIANCE.NS', icon: '🔍' },
+  ];
+
   return (
-    <aside className="sidebar">
-      <div className="sidebar-logo">
-        <div className="logo-icon">▲</div>
-        <h2>ArthAI</h2>
+    <aside className="w-64 bg-dark-card border-r border-gray-800 flex flex-col h-screen sticky top-0">
+      <div className="p-6 border-b border-gray-800">
+        <h2 className="text-2xl font-bold text-primary flex items-center gap-2">
+          <span className="text-3xl">▲</span> ArthAI
+        </h2>
       </div>
-      
-      <nav className="sidebar-nav">
-        <ul>
-          <li className="active"><a href="#">Dashboard</a></li>
-          <li><a href="#">Watchlist</a></li>
-          <li><a href="#">AI Reports</a></li>
-          <li><a href="#">Market</a></li>
-          <li><a href="#">Settings</a></li>
-        </ul>
+      <nav className="flex-1 p-4 space-y-2">
+        {navItems.map((item) => {
+          const isActive = location.pathname === item.path || (item.path.startsWith('/stock') && location.pathname.startsWith('/stock'));
+          return (
+            <Link
+              key={item.name}
+              to={item.path}
+              className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-all ${
+                isActive 
+                  ? 'bg-primary bg-opacity-10 text-primary border border-primary border-opacity-20' 
+                  : 'text-text-muted hover:bg-gray-800 hover:text-white'
+              }`}
+            >
+              <span>{item.icon}</span>
+              {item.name}
+            </Link>
+          );
+        })}
       </nav>
-      
-      <div className="sidebar-footer">
-        <div className="status-indicator">
-          <span className="dot online"></span>
-          <span>System Online</span>
-        </div>
+      <div className="p-6 border-t border-gray-800">
+        <Link to="/login" className="flex items-center gap-3 text-text-muted hover:text-red-400 transition-colors">
+          <span>🚪</span> Logout
+        </Link>
       </div>
     </aside>
   );
