@@ -4,6 +4,7 @@ import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
+import Explore from './pages/Explore';
 import StockDetails from './pages/StockDetails';
 import Watchlist from './pages/Watchlist';
 import Login from './pages/Login';
@@ -37,6 +38,7 @@ function App() {
         {/* Protected Routes (Dashboard Layout) */}
         <Route element={<MainLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/explore" element={<Explore />} />
           <Route path="/stock/:symbol" element={<StockDetails />} />
           <Route path="/watchlist" element={<Watchlist />} />
         </Route>

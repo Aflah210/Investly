@@ -81,14 +81,14 @@ def calculate_technical_analysis(hist: pd.DataFrame):
     ta_score = max(0, min(10, ta_score))
     
     return {
-        "rsi": round(rsi, 2),
-        "ema50": round(ema50, 2),
-        "ema200": round(ema200, 2),
-        "macd": round(macd, 2),
+        "rsi": 0.0 if pd.isna(rsi) else round(rsi, 2),
+        "ema50": 0.0 if pd.isna(ema50) else round(ema50, 2),
+        "ema200": 0.0 if pd.isna(ema200) else round(ema200, 2),
+        "macd": 0.0 if pd.isna(macd) else round(macd, 2),
         "trend": trend,
         "macdSignal": "Bullish Crossover" if macd > macd_signal else "Bearish Crossover",
         "accumulationZone": accumulation_zone,
-        "currentPrice": round(current_price, 2),
+        "currentPrice": 0.0 if pd.isna(current_price) else round(current_price, 2),
         "taScore": round(ta_score, 1)
     }
 
@@ -108,6 +108,49 @@ def calculate_overall_score(fundamentals, ta_score):
         "grade": grade,
         "confidence": "High" if fundamentals['riskScore'] > 6 else "Medium"
     }
+
+@app.get("/api/stocks/batch")
+def get_batch_stocks(tickers: str):
+    ticker_list = [t.strip() for t in tickers.split(",") if t.strip()]
+    formatted_tickers = [t if (t.endswith(".NS") or t.endswith(".BO")) else f"{t}.NS" for t in ticker_list]
+    
+    results = {}
+    if not formatted_tickers:
+        return results
+        
+    try:
+        data = yf.download(" ".join(formatted_tickers), period="5d", group_by='ticker', threads=True)
+        
+        if len(formatted_tickers) == 1:
+            t = formatted_tickers[0]
+            if not data.empty and len(data) >= 2:
+                closes = data['Close'].dropna().values
+                if len(closes) >= 2:
+                    curr, prev = float(closes[-1]), float(closes[-2])
+                    results[t.replace(".NS", "")] = {
+                        "currentPrice": round(curr, 2),
+                        "change": round(curr - prev, 2),
+                        "percentChange": round(((curr - prev) / prev) * 100, 2)
+                    }
+        else:
+            for t in formatted_tickers:
+                try:
+                    if t in data:
+                        t_data = data[t]['Close'].dropna()
+                        if len(t_data) >= 2:
+                            curr, prev = float(t_data.iloc[-1]), float(t_data.iloc[-2])
+                            results[t.replace(".NS", "")] = {
+                                "currentPrice": round(curr, 2),
+                                "change": round(curr - prev, 2),
+                                "percentChange": round(((curr - prev) / prev) * 100, 2)
+                            }
+                except Exception:
+                    continue
+        return results
+    except Exception as e:
+        print(f"Batch error: {e}")
+        return results
+
 
 @app.get("/api/stocks/{ticker}/analyze")
 def generate_full_analysis(ticker: str):
@@ -164,3 +207,52 @@ def generate_full_analysis(ticker: str):
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/stocks/{ticker}/fundamentals")
+def get_fundamentals(ticker: str):
+    try:
+        if not ticker.endswith(".NS") and not ticker.endswith(".BO"):
+             ticker = f"{ticker}.NS"
+             
+        stock = yf.Ticker(ticker)
+        info = stock.info
+        
+        fundamentals = {
+            "symbol": ticker,
+            "companyName": safe_get(info, "longName", ticker),
+            "currentPrice": safe_get(info, "currentPrice", 0),
+            "marketCap": safe_get(info, "marketCap", 0),
+            "peRatio": safe_get(info, "trailingPE", 0),
+            "roe": safe_get(info, "returnOnEquity", 0),
+            "eps": safe_get(info, "trailingEps", 0),
+            "revenueGrowth": safe_get(info, "revenueGrowth", 0),
+            "dividendYield": safe_get(info, "dividendYield", 0),
+            "volume": safe_get(info, "volume", 0),
+        }
+        
+        scores = calculate_fundamental_scores(info)
+        
+        return {"fundamentals": fundamentals, "scores": scores}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching fundamentals: {str(e)}")
+
+@app.get("/api/stocks/{ticker}/historical")
+def get_historical_data(ticker: str, period: str = "1y"):
+    try:
+        if not ticker.endswith(".NS") and not ticker.endswith(".BO"):
+             ticker = f"{ticker}.NS"
+             
+        stock = yf.Ticker(ticker)
+        hist = stock.history(period=period)
+        
+        if hist.empty:
+            raise HTTPException(status_code=404, detail="Historical data not found for ticker")
+            
+        hist = hist.reset_index()
+        hist['Date'] = hist['Date'].dt.strftime('%Y-%m-%d')
+        hist.fillna(0, inplace=True)
+        
+        data = hist[['Date', 'Open', 'High', 'Low', 'Close', 'Volume']].to_dict(orient="records")
+        return {"symbol": ticker, "period": period, "data": data}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching historical data: {str(e)}")

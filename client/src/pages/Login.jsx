@@ -1,14 +1,33 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { useDispatch } from 'react-redux';
+import { loginStart, loginSuccess, loginFailure } from '../store/authSlice';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // TODO: Implement API logic
-    console.log('Login attempt', { email, password });
+    dispatch(loginStart());
+    try {
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5001';
+      const response = await axios.post(`${apiUrl}/api/auth/login`, {
+        email,
+        password
+      });
+      
+      localStorage.setItem('token', response.data.token);
+      dispatch(loginSuccess(response.data.user));
+      navigate('/dashboard');
+    } catch (error) {
+      const msg = error.response?.data?.message || 'Login failed';
+      dispatch(loginFailure(msg));
+      alert(msg);
+    }
   };
 
   return (

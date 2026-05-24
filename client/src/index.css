@@ -1,16 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #10b981;
-  --color-secondary: #3b82f6;
-  --color-dark: #0f172a;
-  --color-dark-card: #1e293b;
+  --color-primary: #00e5ff;
+  --color-secondary: #8a2be2;
+  --color-dark: #030712;
+  --color-dark-card: #0a0f1c;
   --color-text-main: #f8fafc;
   --color-text-muted: #94a3b8;
 }
 
 body {
   background-color: var(--color-dark);
+  background-image: 
+    radial-gradient(circle at 50% 0%, rgba(138, 43, 226, 0.15) 0%, transparent 50%),
+    radial-gradient(circle at 100% 50%, rgba(0, 229, 255, 0.1) 0%, transparent 50%);
+  background-attachment: fixed;
   color: var(--color-text-main);
   font-family: 'Inter', system-ui, Avenir, Helvetica, Arial, sans-serif;
   margin: 0;

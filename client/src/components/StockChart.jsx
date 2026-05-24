@@ -33,7 +33,7 @@ const StockChart = ({ data, period }) => {
   }
 
   return (
-    <div className="w-full h-96">
+    <div className="w-full h-[400px]">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={processedData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />

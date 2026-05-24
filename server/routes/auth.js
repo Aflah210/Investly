@@ -5,7 +5,7 @@ import User from '../models/User.js';
 
 const router = express.Router();
 
-router.post('/signup', async (req, res) => {
+router.post('/register', async (req, res) => {
   try {
     const { name, email, password } = req.body;
     
@@ -28,9 +28,25 @@ router.post('/signup', async (req, res) => {
     
     await newUser.save();
 
-    res.status(201).json({ message: 'User created successfully' });
+    // Create token
+    const payload = {
+      id: newUser._id,
+      email: newUser.email
+    };
+
+    const token = jwt.sign(payload, process.env.JWT_SECRET || 'fallback_secret', { expiresIn: '1d' });
+
+    res.status(201).json({ 
+      message: 'User created successfully',
+      token,
+      user: {
+        id: newUser._id,
+        name: newUser.name,
+        email: newUser.email
+      }
+    });
   } catch (error) {
-    res.status(500).json({ message: 'Server error during signup' });
+    res.status(500).json({ message: 'Server error during registration' });
   }
 });
 
