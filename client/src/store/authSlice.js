@@ -28,9 +28,14 @@ const authSlice = createSlice({
       state.user = null;
       state.isAuthenticated = false;
     },
+    updateVirtualBalance: (state, action) => {
+      if (state.user) {
+        state.user.virtualBalance = action.payload;
+      }
+    }
   },
 });
 
-export const { loginStart, loginSuccess, loginFailure, logout } = authSlice.actions;
+export const { loginStart, loginSuccess, loginFailure, logout, updateVirtualBalance } = authSlice.actions;
 
 export default authSlice.reducer;

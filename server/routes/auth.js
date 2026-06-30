@@ -2,6 +2,7 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import auth from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -42,7 +43,8 @@ router.post('/register', async (req, res) => {
       user: {
         id: newUser._id,
         name: newUser.name,
-        email: newUser.email
+        email: newUser.email,
+        virtualBalance: newUser.virtualBalance
       }
     });
   } catch (error) {
@@ -79,11 +81,29 @@ router.post('/login', async (req, res) => {
       user: {
         id: user._id,
         name: user.name,
-        email: user.email
+        email: user.email,
+        virtualBalance: user.virtualBalance
       }
     });
   } catch (error) {
     res.status(500).json({ message: 'Server error during login' });
+  }
+});
+
+router.get('/me', auth, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select('-password');
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    res.status(200).json({
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      virtualBalance: user.virtualBalance
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
