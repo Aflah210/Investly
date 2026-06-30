@@ -11,8 +11,8 @@ const Home = () => {
         <div className="absolute inset-0 bg-gradient-to-b from-white/[0.05] to-transparent rounded-3xl pointer-events-none"></div>
         
         <h1 className="text-6xl md:text-8xl font-black mb-6 tracking-tighter">
-          <span className="text-white">Arth</span>
-          <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">AI</span>
+          <span className="text-white">Invest</span>
+          <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">ly</span>
         </h1>
         
         <p className="text-xl md:text-2xl mb-12 text-text-muted max-w-2xl mx-auto leading-relaxed font-light">

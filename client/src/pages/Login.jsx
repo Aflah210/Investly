@@ -33,7 +33,7 @@ const Login = () => {
   return (
     <div className="flex items-center justify-center min-h-screen bg-dark">
       <div className="bg-dark-card p-8 rounded-xl border border-gray-800 w-full max-w-md">
-        <h2 className="text-2xl font-bold mb-6 text-center">Login to ArthAI</h2>
+        <h2 className="text-2xl font-bold mb-6 text-center">Login to Investly</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-text-muted mb-1">Email</label>

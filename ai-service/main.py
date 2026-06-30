@@ -11,7 +11,7 @@ import google.generativeai as genai
 
 load_dotenv()
 
-app = FastAPI(title="ArthAI Stock Data Service", version="1.0.0")
+app = FastAPI(title="Investly Stock Data Service", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,

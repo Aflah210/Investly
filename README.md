@@ -1,6 +1,6 @@
-# ArthAI - AI-Powered Indian Stock Analysis Platform
+# Investly - AI-Powered Indian Stock Analysis Platform
 
-ArthAI is a full-stack platform designed to help users analyze Indian stocks for long-term investing. It integrates market data, technical and fundamental analysis, and AI-generated investment reports to provide a comprehensive view of a stock's long-term potential.
+Investly is a full-stack platform designed to help users analyze Indian stocks for long-term investing. It integrates market data, technical and fundamental analysis, and AI-generated investment reports to provide a comprehensive view of a stock's long-term potential.
 
 ## Project Structure
 

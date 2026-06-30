@@ -1,7 +1,7 @@
 {
   "name": "arthai-server",
   "version": "1.0.0",
-  "description": "Backend server for ArthAI Investment Platform",
+  "description": "Backend server for Investly Investment Platform",
   "main": "index.js",
   "type": "module",
   "scripts": {

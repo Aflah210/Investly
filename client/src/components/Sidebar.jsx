@@ -14,7 +14,7 @@ const Sidebar = () => {
       <div className="p-8 border-b border-white/5">
         <h2 className="text-3xl font-black flex items-center gap-2 tracking-tighter">
           <div className="w-3 h-3 bg-primary rounded-full shadow-[0_0_10px_rgba(0,229,255,0.8)] animate-pulse"></div>
-          <span className="text-white">Arth</span><span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">AI</span>
+          <span className="text-white">Invest</span><span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">ly</span>
         </h2>
       </div>
       <nav className="flex-1 py-8 px-4 space-y-2">
