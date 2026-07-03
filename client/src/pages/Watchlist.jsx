@@ -9,6 +9,7 @@ import Badge from '../components/ui/Badge';
 import EmptyState from '../components/ui/EmptyState';
 import { TableSkeleton } from '../components/ui/Loader';
 import BuySellModal from '../components/BuySellModal';
+import Input from '../components/ui/Input';
 import { 
   IoBookmark, 
   IoGrid, 
