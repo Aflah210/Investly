@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
+import { useSelector, useDispatch } from 'react-redux';
+import { updateVirtualBalance } from '../store/authSlice';
 import StockChart from '../components/StockChart';
 
 const StockDetails = () => {
@@ -10,6 +12,31 @@ const StockDetails = () => {
   const [analysisData, setAnalysisData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  const dispatch = useDispatch();
+  const { user } = useSelector(state => state.auth);
+  const [tradeQuantity, setTradeQuantity] = useState(1);
+  const [tradeLoading, setTradeLoading] = useState(false);
+  const [tradeMessage, setTradeMessage] = useState('');
+
+  const handleTrade = async (type) => {
+    setTradeLoading(true);
+    setTradeMessage('');
+    try {
+      const res = await axios.post(`http://localhost:5000/api/trade/${type.toLowerCase()}`, {
+        symbol,
+        quantity: parseInt(tradeQuantity)
+      }, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+      });
+      dispatch(updateVirtualBalance(res.data.virtualBalance));
+      setTradeMessage(`Successfully ${type === 'BUY' ? 'bought' : 'sold'} ${tradeQuantity} shares.`);
+    } catch (err) {
+      setTradeMessage(err.response?.data?.message || `Failed to ${type}`);
+    } finally {
+      setTradeLoading(false);
+    }
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -104,6 +131,55 @@ const StockDetails = () => {
           {/* Right Sidebar Column */}
           {analysisData && (
             <div className="space-y-8">
+              
+              {/* Virtual Trading Actions */}
+              <div className="bg-dark-card p-6 rounded-2xl border border-gray-800 shadow-lg">
+                <h3 className="text-xl font-bold mb-6 border-b border-gray-800 pb-4 flex items-center gap-2">
+                  <span>💼</span> Virtual Trading
+                </h3>
+                
+                <div className="mb-4">
+                  <p className="text-sm text-text-muted mb-1">Available Funds</p>
+                  <p className="font-mono text-xl text-white">₹{user?.virtualBalance?.toLocaleString('en-IN')}</p>
+                </div>
+                
+                <div className="flex flex-col gap-4">
+                  <div>
+                    <label className="text-sm text-text-muted mb-1 block">Quantity</label>
+                    <input 
+                      type="number" 
+                      min="1" 
+                      value={tradeQuantity} 
+                      onChange={(e) => setTradeQuantity(e.target.value)}
+                      className="w-full bg-dark border border-gray-800 text-white rounded-lg p-3 outline-none focus:border-primary"
+                    />
+                  </div>
+                  
+                  <div className="flex gap-4 mt-2">
+                    <button 
+                      onClick={() => handleTrade('BUY')}
+                      disabled={tradeLoading}
+                      className="flex-1 bg-green-500/20 text-green-400 border border-green-500/50 hover:bg-green-500/30 py-3 rounded-xl font-bold transition-colors disabled:opacity-50"
+                    >
+                      {tradeLoading ? '...' : 'BUY'}
+                    </button>
+                    <button 
+                      onClick={() => handleTrade('SELL')}
+                      disabled={tradeLoading}
+                      className="flex-1 bg-red-500/20 text-red-400 border border-red-500/50 hover:bg-red-500/30 py-3 rounded-xl font-bold transition-colors disabled:opacity-50"
+                    >
+                      {tradeLoading ? '...' : 'SELL'}
+                    </button>
+                  </div>
+                  
+                  {tradeMessage && (
+                    <p className={`text-sm mt-2 text-center ${tradeMessage.includes('Failed') || tradeMessage.includes('Insufficient') ? 'text-red-400' : 'text-green-400'}`}>
+                      {tradeMessage}
+                    </p>
+                  )}
+                </div>
+              </div>
+
               {/* Technical Overview */}
               <div className="bg-dark-card p-6 rounded-2xl border border-gray-800 shadow-lg">
                 <h3 className="text-xl font-bold mb-6 border-b border-gray-800 pb-4">Technical Overview</h3>
