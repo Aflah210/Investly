@@ -1,231 +1,438 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { toast } from '../components/ui/Toast';
+import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
+import Badge from '../components/ui/Badge';
+import Input from '../components/ui/Input';
+import Dropdown from '../components/ui/Dropdown';
+import { TableSkeleton } from '../components/ui/Loader';
+import BuySellModal from '../components/BuySellModal';
+import { 
+  IoSearch, 
+  IoGrid, 
+  IoList, 
+  IoBookmark, 
+  IoBookmarkOutline, 
+  IoFlash, 
+  IoFilter, 
+  IoEye 
+} from 'react-icons/io5';
 
-// Hardcoded Top NIFTY Indian Stocks
+// Top NIFTY Indian Stocks list
 const topStocks = [
-  { symbol: "RELIANCE", name: "Reliance Industries", sector: "Energy" },
-  { symbol: "TCS", name: "Tata Consultancy Services", sector: "IT" },
-  { symbol: "HDFCBANK", name: "HDFC Bank", sector: "Financials" },
-  { symbol: "ICICIBANK", name: "ICICI Bank", sector: "Financials" },
-  { symbol: "INFY", name: "Infosys", sector: "IT" },
-  { symbol: "ITC", name: "ITC", sector: "Consumer Staples" },
-  { symbol: "SBIN", name: "State Bank of India", sector: "Financials" },
-  { symbol: "BHARTIARTL", name: "Bharti Airtel", sector: "Communication Services" },
-  { symbol: "HINDUNILVR", name: "Hindustan Unilever", sector: "Consumer Staples" },
-  { symbol: "LT", name: "Larsen & Toubro", sector: "Industrials" },
-  { symbol: "BAJFINANCE", name: "Bajaj Finance", sector: "Financials" },
-  { symbol: "HCLTECH", name: "HCL Technologies", sector: "IT" },
-  { symbol: "MARUTI", name: "Maruti Suzuki", sector: "Consumer Discretionary" },
-  { symbol: "SUNPHARMA", name: "Sun Pharmaceutical", sector: "Health Care" },
-  { symbol: "TATAMOTORS", name: "Tata Motors", sector: "Consumer Discretionary" },
-  { symbol: "KOTAKBANK", name: "Kotak Mahindra Bank", sector: "Financials" },
-  { symbol: "M&M", name: "Mahindra & Mahindra", sector: "Consumer Discretionary" },
-  { symbol: "ASIANPAINT", name: "Asian Paints", sector: "Materials" },
-  { symbol: "TITAN", name: "Titan Company", sector: "Consumer Discretionary" },
-  { symbol: "AXISBANK", name: "Axis Bank", sector: "Financials" },
-  { symbol: "TATASTEEL", name: "Tata Steel", sector: "Materials" },
-  { symbol: "NTPC", name: "NTPC", sector: "Utilities" },
-  { symbol: "POWERGRID", name: "Power Grid Corp", sector: "Utilities" },
-  { symbol: "ONGC", name: "ONGC", sector: "Energy" },
-  { symbol: "WIPRO", name: "Wipro", sector: "IT" },
-  { symbol: "COALINDIA", name: "Coal India", sector: "Energy" },
-  { symbol: "BAJAJFINSV", name: "Bajaj Finserv", sector: "Financials" },
-  { symbol: "ADANIENT", name: "Adani Enterprises", sector: "Industrials" },
-  { symbol: "ADANIPORTS", name: "Adani Ports", sector: "Industrials" },
-  { symbol: "ULTRACEMCO", name: "UltraTech Cement", sector: "Materials" },
-  { symbol: "TECHM", name: "Tech Mahindra", sector: "IT" },
-  { symbol: "GRASIM", name: "Grasim Industries", sector: "Materials" },
-  { symbol: "HINDALCO", name: "Hindalco Industries", sector: "Materials" },
-  { symbol: "JSWSTEEL", name: "JSW Steel", sector: "Materials" },
-  { symbol: "INDUSINDBK", name: "IndusInd Bank", sector: "Financials" },
-  { symbol: "DRREDDY", name: "Dr. Reddy's Labs", sector: "Health Care" },
-  { symbol: "CIPLA", name: "Cipla", sector: "Health Care" },
-  { symbol: "BRITANNIA", name: "Britannia Industries", sector: "Consumer Staples" },
-  { symbol: "NESTLEIND", name: "Nestle India", sector: "Consumer Staples" },
-  { symbol: "DIVISLAB", name: "Divi's Laboratories", sector: "Health Care" },
-  { symbol: "TATACONSUM", name: "Tata Consumer Products", sector: "Consumer Staples" },
-  { symbol: "APOLLOHOSP", name: "Apollo Hospitals", sector: "Health Care" },
-  { symbol: "HEROMOTOCO", name: "Hero MotoCorp", sector: "Consumer Discretionary" },
-  { symbol: "EICHERMOT", name: "Eicher Motors", sector: "Consumer Discretionary" },
-  { symbol: "UPL", name: "UPL", sector: "Materials" },
-  { symbol: "BPCL", name: "Bharat Petroleum", sector: "Energy" },
-  { symbol: "BAJAJ-AUTO", name: "Bajaj Auto", sector: "Consumer Discretionary" },
-  { symbol: "SBILIFE", name: "SBI Life Insurance", sector: "Financials" },
-  { symbol: "HDFCLIFE", name: "HDFC Life Insurance", sector: "Financials" },
-  { symbol: "LTIM", name: "LTIMindtree", sector: "IT" },
-  // Adding Nifty Next 50 prominent stocks
-  { symbol: "ZOMATO", name: "Zomato", sector: "Consumer Discretionary" },
-  { symbol: "JIOFIN", name: "Jio Financial Services", sector: "Financials" },
-  { symbol: "HAL", name: "Hindustan Aeronautics", sector: "Industrials" },
-  { symbol: "IRFC", name: "Indian Railway Finance", sector: "Financials" },
-  { symbol: "TVSMOTOR", name: "TVS Motor", sector: "Consumer Discretionary" },
-  { symbol: "CHOLAFIN", name: "Cholamandalam Investment", sector: "Financials" },
-  { symbol: "PIDILITIND", name: "Pidilite Industries", sector: "Materials" },
-  { symbol: "TRENT", name: "Trent", sector: "Consumer Discretionary" },
-  { symbol: "GODREJCP", name: "Godrej Consumer", sector: "Consumer Staples" },
-  { symbol: "VEDL", name: "Vedanta", sector: "Materials" },
-  { symbol: "AMBUJACEM", name: "Ambuja Cements", sector: "Materials" },
-  { symbol: "HAVELLS", name: "Havells India", sector: "Industrials" },
-  { symbol: "INDIGO", name: "InterGlobe Aviation", sector: "Industrials" },
-  { symbol: "SRF", name: "SRF", sector: "Materials" },
-  { symbol: "DLF", name: "DLF", sector: "Real Estate" },
-  { symbol: "DABUR", name: "Dabur India", sector: "Consumer Staples" },
-  { symbol: "ICICIPRULI", name: "ICICI Prudential", sector: "Financials" },
-  { symbol: "MCDOWELL-N", name: "United Spirits", sector: "Consumer Staples" },
-  { symbol: "SIEMENS", name: "Siemens", sector: "Industrials" },
-  { symbol: "BOSCHLTD", name: "Bosch", sector: "Consumer Discretionary" },
-  { symbol: "COLPAL", name: "Colgate-Palmolive", sector: "Consumer Staples" },
-  { symbol: "PNB", name: "Punjab National Bank", sector: "Financials" },
-  { symbol: "BANKBARODA", name: "Bank of Baroda", sector: "Financials" },
-  { symbol: "IOC", name: "Indian Oil Corp", sector: "Energy" },
-  { symbol: "GAIL", name: "GAIL India", sector: "Energy" },
-  { symbol: "NAUKRI", name: "Info Edge", sector: "Communication Services" },
-  { symbol: "MUTHOOTFIN", name: "Muthoot Finance", sector: "Financials" },
-  { symbol: "AWL", name: "Adani Wilmar", sector: "Consumer Staples" },
-  { symbol: "ATGL", name: "Adani Total Gas", sector: "Utilities" },
-  { symbol: "ADANIENSOL", name: "Adani Energy Solutions", sector: "Utilities" },
-  { symbol: "ADANIGREEN", name: "Adani Green Energy", sector: "Utilities" },
-  { symbol: "DMART", name: "Avenue Supermarts", sector: "Consumer Discretionary" },
-  { symbol: "LICI", name: "Life Insurance Corp", sector: "Financials" },
-  { symbol: "NYKAA", name: "FSN E-Commerce", sector: "Consumer Discretionary" },
-  { symbol: "PAYTM", name: "One97 Communications", sector: "Financials" },
-  { symbol: "POLICYBZR", name: "PB Fintech", sector: "Financials" },
-  { symbol: "ZENTEC", name: "Zen Technologies", sector: "Industrials" },
-  { symbol: "SUZLON", name: "Suzlon Energy", sector: "Industrials" },
-  { symbol: "IREDA", name: "IREDA", sector: "Financials" },
-  { symbol: "RVNL", name: "Rail Vikas Nigam", sector: "Industrials" },
-  { symbol: "BHEL", name: "BHEL", sector: "Industrials" },
-  { symbol: "BEL", name: "Bharat Electronics", sector: "Industrials" },
-  { symbol: "IDEA", name: "Vodafone Idea", sector: "Communication Services" },
-  { symbol: "YESBANK", name: "Yes Bank", sector: "Financials" },
-  { symbol: "IDFCFIRSTB", name: "IDFC First Bank", sector: "Financials" },
-  { symbol: "TATACHEM", name: "Tata Chemicals", sector: "Materials" },
-  { symbol: "TATAELXSI", name: "Tata Elxsi", power: "IT" },
-  { symbol: "TATACOMM", name: "Tata Communications", sector: "Communication Services" },
-  { symbol: "TATAINVEST", name: "Tata Investment", sector: "Financials" },
-  { symbol: "MRF", name: "MRF", sector: "Consumer Discretionary" }
+  { symbol: "RELIANCE", name: "Reliance Industries", sector: "Energy", cap: "large", aiScore: 8.5 },
+  { symbol: "TCS", name: "Tata Consultancy Services", sector: "IT", cap: "large", aiScore: 9.1 },
+  { symbol: "HDFCBANK", name: "HDFC Bank", sector: "Financials", cap: "large", aiScore: 7.8 },
+  { symbol: "ICICIBANK", name: "ICICI Bank", sector: "Financials", cap: "large", aiScore: 8.2 },
+  { symbol: "INFY", name: "Infosys", sector: "IT", cap: "large", aiScore: 8.0 },
+  { symbol: "ITC", name: "ITC", sector: "Consumer Staples", cap: "large", aiScore: 8.7 },
+  { symbol: "SBIN", name: "State Bank of India", sector: "Financials", cap: "large", aiScore: 7.2 },
+  { symbol: "BHARTIARTL", name: "Bharti Airtel", sector: "Communication Services", cap: "large", aiScore: 8.4 },
+  { symbol: "LT", name: "Larsen & Toubro", sector: "Industrials", cap: "large", aiScore: 8.6 },
+  { symbol: "TATAMOTORS", name: "Tata Motors", sector: "Consumer Discretionary", cap: "mid", aiScore: 7.5 },
+  { symbol: "WIPRO", name: "Wipro", sector: "IT", cap: "mid", aiScore: 8.1 },
+  { symbol: "COALINDIA", name: "Coal India", sector: "Energy", cap: "mid", aiScore: 6.9 },
+  { symbol: "ZOMATO", name: "Zomato", sector: "Consumer Discretionary", cap: "mid", aiScore: 7.4 },
+  { symbol: "HAL", name: "Hindustan Aeronautics", sector: "Industrials", cap: "mid", aiScore: 8.9 },
+  { symbol: "SUZLON", name: "Suzlon Energy", sector: "Industrials", cap: "small", aiScore: 5.8 },
+  { symbol: "YESBANK", name: "Yes Bank", sector: "Financials", cap: "small", aiScore: 4.8 },
+  { symbol: "TATACHEM", name: "Tata Chemicals", sector: "Materials", cap: "small", aiScore: 7.0 },
+  { symbol: "MRF", name: "MRF", sector: "Consumer Discretionary", cap: "mid", aiScore: 8.3 }
 ];
 
 const Explore = () => {
+  const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
-  const [marketData, setMarketData] = useState({});
-  const [isLoadingPrices, setIsLoadingPrices] = useState(true);
+  const [selectedSector, setSelectedSector] = useState('all');
+  const [selectedCap, setSelectedCap] = useState('all');
+  const [maxPrice, setMaxPrice] = useState(100000);
   const [sortBy, setSortBy] = useState('default');
+  const [isGridView, setIsGridView] = useState(true);
+  const [marketData, setMarketData] = useState({});
+  const [watchlistSymbols, setWatchlistSymbols] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  
+  // Trade Modal States
+  const [isTradeOpen, setIsTradeOpen] = useState(false);
+  const [selectedTradeSymbol, setSelectedTradeSymbol] = useState('');
+  const [selectedTradePrice, setSelectedTradePrice] = useState(0);
+
+  const fetchExploreData = async () => {
+    try {
+      setIsLoading(true);
+      // Fetch prices
+      const symbols = topStocks.map(s => s.symbol).join(',');
+      const priceRes = await axios.get(`http://localhost:8000/api/stocks/batch?tickers=${encodeURIComponent(symbols)}`);
+      setMarketData(priceRes.data);
+
+      // Fetch watchlist
+      const watchlistRes = await axios.get(`${import.meta.env.VITE_API_URL}/api/watchlist`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+      });
+      const watchlisted = watchlistRes.data?.stocks?.map(s => s.symbol.replace('.NS', '')) || [];
+      setWatchlistSymbols(watchlisted);
+    } catch (error) {
+      console.error("Failed to load market telemetry", error);
+      toast.error("Telemetry fetch issues. Verify servers are active.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchPrices = async () => {
-      try {
-        const symbols = topStocks.map(s => s.symbol).join(',');
-        const response = await axios.get(`http://localhost:8000/api/stocks/batch?tickers=${encodeURIComponent(symbols)}`);
-        setMarketData(response.data);
-      } catch (error) {
-        console.error("Failed to fetch batch prices", error);
-      } finally {
-        setIsLoadingPrices(false);
-      }
-    };
-    fetchPrices();
+    fetchExploreData();
   }, []);
 
-  const filteredStocks = topStocks.filter(stock => 
-    stock.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    stock.symbol.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const sortedStocks = [...filteredStocks].sort((a, b) => {
-    if (sortBy === 'gainers') {
-      const aChange = marketData[a.symbol]?.percentChange ?? -9999;
-      const bChange = marketData[b.symbol]?.percentChange ?? -9999;
-      return bChange - aChange;
-    } else if (sortBy === 'losers') {
-      const aChange = marketData[a.symbol]?.percentChange ?? 9999;
-      const bChange = marketData[b.symbol]?.percentChange ?? 9999;
-      return aChange - bChange;
+  const handleWatchlistToggle = async (symbol) => {
+    const isWatchlisted = watchlistSymbols.includes(symbol);
+    const formattedSymbol = `${symbol}.NS`;
+    try {
+      if (isWatchlisted) {
+        await axios.delete(`${import.meta.env.VITE_API_URL}/api/watchlist/${formattedSymbol}`, {
+          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+        });
+        setWatchlistSymbols(prev => prev.filter(s => s !== symbol));
+        toast.info(`Removed ${symbol} from watchlist.`);
+      } else {
+        await axios.post(`${import.meta.env.VITE_API_URL}/api/watchlist`, {
+          symbol: formattedSymbol
+        }, {
+          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+        });
+        setWatchlistSymbols(prev => [...prev, symbol]);
+        toast.success(`Added ${symbol} to watchlist.`);
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to update watchlist.");
     }
-    return 0;
-  });
+  };
+
+  const triggerQuickBuy = (symbol, price) => {
+    setSelectedTradeSymbol(symbol);
+    setSelectedTradePrice(price);
+    setIsTradeOpen(true);
+  };
+
+  // Sectors list
+  const sectors = useMemo(() => {
+    const list = new Set(topStocks.map(s => s.sector));
+    return ['all', ...Array.from(list)];
+  }, []);
+
+  // Filtered and Sorted Stocks
+  const processedStocks = useMemo(() => {
+    let result = topStocks.map(s => {
+      const livePrice = marketData[s.symbol]?.currentPrice || 1000;
+      const liveChange = marketData[s.symbol]?.percentChange || 0;
+      // Large cap mock cap = 7 Lakh Cr, mid cap = 80k Cr, small cap = 15k Cr
+      const capVal = s.cap === 'large' ? '₹7,50,000 Cr' : s.cap === 'mid' ? '₹95,000 Cr' : '₹12,500 Cr';
+      return {
+        ...s,
+        currentPrice: livePrice,
+        percentChange: liveChange,
+        marketCapDisplay: capVal
+      };
+    });
+
+    // Search filter
+    if (searchTerm.trim()) {
+      const q = searchTerm.toLowerCase();
+      result = result.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
+    }
+
+    // Sector filter
+    if (selectedSector !== 'all') {
+      result = result.filter(s => s.sector === selectedSector);
+    }
+
+    // Cap filter
+    if (selectedCap !== 'all') {
+      result = result.filter(s => s.cap === selectedCap);
+    }
+
+    // Price Filter
+    result = result.filter(s => s.currentPrice <= maxPrice);
+
+    // Sorting
+    if (sortBy === 'gainers') {
+      result.sort((a, b) => b.percentChange - a.percentChange);
+    } else if (sortBy === 'losers') {
+      result.sort((a, b) => a.percentChange - b.percentChange);
+    } else if (sortBy === 'aiScore') {
+      result.sort((a, b) => b.aiScore - a.aiScore);
+    }
+
+    return result;
+  }, [marketData, searchTerm, selectedSector, selectedCap, maxPrice, sortBy]);
+
+  const formatCurrency = (val) => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 2
+    }).format(val);
+  };
 
   return (
-    <div className="p-6 md:p-10 max-w-7xl mx-auto">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-6">
-        <div>
-          <h1 className="text-4xl md:text-5xl font-black mb-2 tracking-tight text-white">Market <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">Intelligence</span></h1>
-          <p className="text-text-muted text-lg font-light tracking-wide">Real-time telemetry on the Top 100 Indian equities.</p>
-        </div>
-        <div className="flex gap-4 w-full md:w-auto">
-          <select 
-            className="backdrop-blur-md bg-white/[0.02] border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-primary transition-colors cursor-pointer text-sm font-medium tracking-wide"
+    <div className="p-6 md:p-8 space-y-6 max-w-7xl mx-auto select-none">
+      
+      {/* Title */}
+      <div>
+        <h1 className="text-3xl font-black tracking-tight text-text-primary">Explore Stocks</h1>
+        <p className="text-muted text-sm mt-1">Scan, bookmark and execute quick transactions on the Top Indian Equities.</p>
+      </div>
+
+      {/* Filter and Control Dashboard */}
+      <div className="p-5 bg-card-bg/40 border border-border-color/30 rounded-custom space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Input 
+            icon={IoSearch}
+            placeholder="Search company symbol or name..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          <Dropdown 
+            options={sectors.map(sec => ({ value: sec, label: sec === 'all' ? 'All Sectors' : sec }))}
+            value={selectedSector}
+            onChange={setSelectedSector}
+          />
+          <Dropdown 
+            options={[
+              { value: 'all', label: 'All Caps' },
+              { value: 'large', label: 'Large Cap (> ₹2L Cr)' },
+              { value: 'mid', label: 'Mid Cap (₹50k - ₹2L Cr)' },
+              { value: 'small', label: 'Small Cap (< ₹50k Cr)' },
+            ]}
+            value={selectedCap}
+            onChange={setSelectedCap}
+          />
+          <Dropdown 
+            options={[
+              { value: 'default', label: 'Sort: Default' },
+              { value: 'gainers', label: 'Sort: Top Gainers (▲)' },
+              { value: 'losers', label: 'Sort: Top Losers (▼)' },
+              { value: 'aiScore', label: 'Sort: Highest AI Score' },
+            ]}
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-          >
-            <option value="default" className="bg-dark">Default Order</option>
-            <option value="gainers" className="bg-dark">Top Gainers (▲)</option>
-            <option value="losers" className="bg-dark">Top Losers (▼)</option>
-          </select>
-          <div className="relative flex-1 md:w-72">
-            <div className="absolute left-4 top-4 w-2 h-2 bg-primary rounded-full shadow-[0_0_8px_rgba(0,229,255,0.8)] animate-pulse"></div>
+            onChange={setSortBy}
+          />
+        </div>
+
+        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center pt-2 gap-4">
+          {/* Price Range Slider */}
+          <div className="flex-1 flex items-center gap-3 max-w-md">
+            <span className="text-xs font-semibold text-muted shrink-0">Max Price:</span>
             <input 
-              type="text" 
-              placeholder="Query Symbol or Name..." 
-              className="w-full backdrop-blur-md bg-white/[0.02] border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:border-primary transition-colors text-sm tracking-wide"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              type="range"
+              min="10"
+              max="100000"
+              step="50"
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(parseInt(e.target.value))}
+              className="w-full accent-primary-accent"
             />
+            <span className="text-xs font-mono font-bold text-text-primary shrink-0 min-w-[70px] text-right">
+              {maxPrice >= 100000 ? 'Any' : formatCurrency(maxPrice)}
+            </span>
+          </div>
+
+          {/* Grid/List toggles */}
+          <div className="flex items-center justify-end gap-2 border border-border-color/30 p-1 bg-secondary-bg/50 rounded-lg shrink-0">
+            <button 
+              onClick={() => setIsGridView(true)}
+              className={`p-1.5 rounded-md transition-all ${isGridView ? 'bg-card-bg text-primary-accent shadow-sm' : 'text-muted hover:text-text-primary'}`}
+            >
+              <IoGrid className="w-4.5 h-4.5" />
+            </button>
+            <button 
+              onClick={() => setIsGridView(false)}
+              className={`p-1.5 rounded-md transition-all ${!isGridView ? 'bg-card-bg text-primary-accent shadow-sm' : 'text-muted hover:text-text-primary'}`}
+            >
+              <IoList className="w-4.5 h-4.5" />
+            </button>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {sortedStocks.map((stock) => (
-          <Link 
-            key={stock.symbol} 
-            to={`/stock/${stock.symbol}`}
-            className="backdrop-blur-md bg-white/[0.02] border border-white/10 rounded-2xl p-6 hover:border-primary/50 transition-all duration-300 group relative overflow-hidden flex flex-col h-full"
-          >
-            <div className="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-full blur-2xl -mr-8 -mt-8 group-hover:bg-primary/20 transition-all duration-500"></div>
-            
-            <div className="flex justify-between items-stretch mb-6 gap-2 relative z-10 flex-1">
-              <div className="flex-1 min-w-0">
-                <h3 className="text-xl font-black text-white group-hover:text-primary transition-colors tracking-tighter">{stock.symbol}</h3>
-                <p className="text-text-muted text-xs tracking-widest uppercase mt-1 leading-relaxed pr-2">{stock.name}</p>
-              </div>
-              <div className="text-right shrink-0 flex flex-col">
-                {isLoadingPrices ? (
-                  <div className="animate-pulse flex flex-col items-end gap-2 h-full">
-                    <div className="h-6 w-16 bg-white/10 rounded"></div>
-                    <div className="h-4 w-12 bg-white/10 rounded mt-auto"></div>
-                  </div>
-                ) : marketData[stock.symbol] ? (
-                  <>
-                    <p className="text-lg font-bold text-white font-mono tracking-tighter">₹{marketData[stock.symbol].currentPrice}</p>
-                    <p className={`text-xs font-bold tracking-widest mt-auto pt-2 ${marketData[stock.symbol].change >= 0 ? 'text-green-400 drop-shadow-[0_0_5px_rgba(74,222,128,0.5)]' : 'text-red-400 drop-shadow-[0_0_5px_rgba(248,113,113,0.5)]'}`}>
-                      {marketData[stock.symbol].change >= 0 ? '▲ +' : '▼ '}{marketData[stock.symbol].change} ({marketData[stock.symbol].percentChange}%)
-                    </p>
-                  </>
-                ) : (
-                  <div className="w-2 h-2 bg-text-muted rounded-full animate-pulse mt-3"></div>
-                )}
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-2 mt-auto relative z-10 pt-2 border-t border-white/5">
-              <span className="text-[10px] font-bold tracking-widest uppercase bg-white/5 border border-white/10 text-white/70 px-2 py-1 rounded">
-                {stock.sector || "General"}
-              </span>
-              <span className="text-[10px] font-bold tracking-widest uppercase bg-primary/10 border border-primary/20 text-primary px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                Execute Scan
-              </span>
-            </div>
-          </Link>
-        ))}
-      </div>
+      {/* Grid or List content */}
+      {isLoading ? (
+        <TableSkeleton rows={6} cols={4} />
+      ) : processedStocks.length > 0 ? (
+        isGridView ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {processedStocks.map((stock) => {
+              const inWatchlist = watchlistSymbols.includes(stock.symbol);
+              const isGainer = stock.percentChange >= 0;
+              return (
+                <div 
+                  key={stock.symbol}
+                  className="bg-card-bg border border-border-color/40 hover:border-primary-accent/40 rounded-custom p-5 flex flex-col justify-between group relative overflow-hidden transition-all duration-300 hover:-translate-y-0.5"
+                >
+                  {/* Decorative background glow */}
+                  <div className="absolute top-0 right-0 w-20 h-20 bg-primary-accent/5 rounded-full blur-2xl group-hover:bg-primary-accent/10 transition-all duration-500"></div>
+                  
+                  <div>
+                    {/* Header */}
+                    <div className="flex justify-between items-start gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-lg bg-secondary-bg border border-border-color/60 flex items-center justify-center font-black text-xs text-secondary-accent">
+                          {stock.symbol.slice(0, 2)}
+                        </div>
+                        <div>
+                          <h4 
+                            onClick={() => navigate(`/stock/${stock.symbol}`)}
+                            className="font-bold text-base text-text-primary hover:text-primary-accent transition-colors cursor-pointer tracking-tight"
+                          >
+                            {stock.symbol}
+                          </h4>
+                          <p className="text-[10px] text-muted font-medium truncate max-w-[120px] uppercase tracking-wider mt-0.5">
+                            {stock.name}
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <button 
+                        onClick={() => handleWatchlistToggle(stock.symbol)}
+                        className="p-1.5 rounded-lg text-muted hover:text-warning hover:bg-secondary-bg transition-all cursor-pointer"
+                        title={inWatchlist ? "Remove from watchlist" : "Add to watchlist"}
+                      >
+                        {inWatchlist ? <IoBookmark className="w-4 h-4 text-warning" /> : <IoBookmarkOutline className="w-4 h-4" />}
+                      </button>
+                    </div>
 
-      {filteredStocks.length === 0 && (
-        <div className="text-center py-20">
-          <p className="text-text-muted text-lg">No stocks found matching "{searchTerm}"</p>
+                    {/* Price and Details */}
+                    <div className="mt-5 flex justify-between items-end">
+                      <div>
+                        <p className="text-[10px] font-bold text-muted uppercase tracking-widest">Market Price</p>
+                        <p className="font-mono font-bold text-base text-text-primary mt-0.5">{formatCurrency(stock.currentPrice)}</p>
+                      </div>
+                      <div className="text-right">
+                        <span className={`text-xs font-bold font-mono px-2 py-0.5 rounded-md ${
+                          isGainer ? 'bg-positive/10 text-positive' : 'bg-negative/10 text-negative'
+                        }`}>
+                          {isGainer ? '+' : ''}{stock.percentChange}%
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Metrics info */}
+                    <div className="mt-5 pt-3.5 border-t border-border-color/20 flex justify-between text-[10px] font-bold text-muted uppercase tracking-wider">
+                      <span>{stock.sector}</span>
+                      <span>{stock.cap} cap</span>
+                    </div>
+                  </div>
+
+                  {/* Actions buttons */}
+                  <div className="mt-5 space-y-2">
+                    <div className="flex justify-between items-center bg-secondary-bg/60 p-2 border border-border-color/30 rounded-lg">
+                      <span className="text-[10px] font-bold text-muted uppercase tracking-wider">AI composite Score</span>
+                      <Badge variant={stock.aiScore >= 8 ? 'success' : stock.aiScore >= 6 ? 'secondary' : 'warning'}>
+                        {stock.aiScore}/10
+                      </Badge>
+                    </div>
+
+                    <div className="flex gap-2 pt-1">
+                      <Button 
+                        variant="secondary" 
+                        size="sm" 
+                        className="flex-1"
+                        onClick={() => navigate(`/stock/${stock.symbol}`)}
+                        icon={IoEye}
+                      >
+                        Details
+                      </Button>
+                      <Button 
+                        variant="primary" 
+                        size="sm" 
+                        className="flex-1"
+                        onClick={() => triggerQuickBuy(stock.symbol, stock.currentPrice)}
+                        icon={IoFlash}
+                      >
+                        Buy
+                      </Button>
+                    </div>
+                  </div>
+
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <Table headers={['Symbol', 'Company Name', 'Market Price', 'Change %', 'Sector', 'AI Score', 'Actions']}>
+            {processedStocks.map((stock) => {
+              const inWatchlist = watchlistSymbols.includes(stock.symbol);
+              const isGainer = stock.percentChange >= 0;
+              return (
+                <tr key={stock.symbol} className="hover:bg-secondary-bg/30 transition-colors">
+                  <td className="px-6 py-4">
+                    <span 
+                      onClick={() => navigate(`/stock/${stock.symbol}`)}
+                      className="font-bold text-text-primary hover:text-primary-accent cursor-pointer"
+                    >
+                      {stock.symbol}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 font-medium text-xs text-muted max-w-[200px] truncate">{stock.name}</td>
+                  <td className="px-6 py-4 font-mono text-xs font-bold text-text-primary">{formatCurrency(stock.currentPrice)}</td>
+                  <td className="px-6 py-4">
+                    <span className={`text-xs font-bold font-mono ${isGainer ? 'text-positive' : 'text-negative'}`}>
+                      {isGainer ? '+' : ''}{stock.percentChange}%
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 text-xs font-medium text-text-secondary">{stock.sector}</td>
+                  <td className="px-6 py-4">
+                    <Badge variant={stock.aiScore >= 8 ? 'success' : stock.aiScore >= 6 ? 'secondary' : 'warning'}>
+                      {stock.aiScore}/10
+                    </Badge>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="flex gap-2">
+                      <Button 
+                        variant="secondary" 
+                        size="sm" 
+                        className="py-1"
+                        onClick={() => handleWatchlistToggle(stock.symbol)}
+                        icon={inWatchlist ? IoBookmark : IoBookmarkOutline}
+                      >
+                        {inWatchlist ? 'Saved' : 'Watch'}
+                      </Button>
+                      <Button 
+                        variant="primary" 
+                        size="sm" 
+                        className="py-1"
+                        onClick={() => triggerQuickBuy(stock.symbol, stock.currentPrice)}
+                        icon={IoFlash}
+                      >
+                        Buy
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </Table>
+        )
+      ) : (
+        <div className="p-12 border border-dashed border-border-color/30 rounded-custom text-center text-muted">
+          No stocks match the search filters. Try loosening parameters.
         </div>
       )}
+
+      {/* Buy/Sell Modal */}
+      {isTradeOpen && (
+        <BuySellModal 
+          isOpen={isTradeOpen}
+          onClose={() => setIsTradeOpen(false)}
+          symbol={selectedTradeSymbol}
+          companyName={topStocks.find(s => s.symbol === selectedTradeSymbol)?.name || `${selectedTradeSymbol} Ltd.`}
+          currentPrice={selectedTradePrice}
+          onSuccess={fetchExploreData}
+        />
+      )}
+
     </div>
   );
 };
