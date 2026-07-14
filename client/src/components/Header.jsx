@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { 
@@ -18,6 +18,7 @@ import { toast } from './ui/Toast';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
 import Input from './ui/Input';
+import { TOP_STOCKS } from '../constants/stocks';
 
 const Header = () => {
   const navigate = useNavigate();
@@ -32,6 +33,78 @@ const Header = () => {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiResponse, setAiResponse] = useState('');
 
+  // Suggestions states
+  const [suggestions, setSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const searchContainerRef = useRef(null);
+
+  useEffect(() => {
+    if (!search.trim()) {
+      setSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+
+    const query = search.trim().toUpperCase();
+    const matches = TOP_STOCKS.filter(stock => 
+      stock.symbol.includes(query) || 
+      stock.name.toUpperCase().includes(query)
+    ).slice(0, 5);
+
+    const exactMatchExists = TOP_STOCKS.some(stock => stock.symbol === query);
+    if (query && !exactMatchExists) {
+      matches.push({
+        symbol: query,
+        name: `Search "${query}" on NSE`,
+        sector: 'Global Search',
+        isCustomSearch: true
+      });
+    }
+
+    setSuggestions(matches);
+    setShowSuggestions(true);
+    setActiveIndex(0);
+  }, [search]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  const handleSelectSuggestion = (stock) => {
+    const symbol = stock.symbol.toUpperCase();
+    navigate(`/stock/${symbol}`);
+    setSearch('');
+    setShowSuggestions(false);
+  };
+
+  const handleKeyDown = (e) => {
+    if (!showSuggestions || suggestions.length === 0) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIndex(prevIndex => (prevIndex + 1) % suggestions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIndex(prevIndex => (prevIndex - 1 + suggestions.length) % suggestions.length);
+    } else if (e.key === 'Enter') {
+      if (activeIndex >= 0 && activeIndex < suggestions.length) {
+        e.preventDefault();
+        handleSelectSuggestion(suggestions[activeIndex]);
+      }
+    } else if (e.key === 'Escape') {
+      setShowSuggestions(false);
+    }
+  };
+
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     if (search.trim()) {
@@ -39,6 +112,7 @@ const Header = () => {
       const formatted = ticker.endsWith('.NS') ? ticker : `${ticker}.NS`;
       navigate(`/stock/${formatted.replace('.NS', '')}`);
       setSearch('');
+      setShowSuggestions(false);
     }
   };
 
@@ -91,7 +165,7 @@ const Header = () => {
     <header className="h-20 border-b border-border-color/40 bg-secondary-bg/85 backdrop-blur-md sticky top-0 z-30 flex items-center justify-between px-6 md:px-8 select-none">
       
       {/* Search Bar */}
-      <div className="flex-1 max-w-md hidden sm:block">
+      <div ref={searchContainerRef} className="flex-1 max-w-md hidden sm:block relative">
         <form onSubmit={handleSearchSubmit} className="relative group">
           <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted group-focus-within:text-primary-accent transition-colors">
             <IoSearch className="w-4 h-4" />
@@ -102,8 +176,48 @@ const Header = () => {
             className="w-full bg-primary-bg/70 border border-border-color/50 rounded-lg py-2 pl-10 pr-4 text-sm text-text-primary focus:outline-none focus:border-primary-accent focus:ring-1 focus:ring-primary-accent transition-all placeholder:text-muted/50"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onFocus={() => { if (search.trim()) setShowSuggestions(true); }}
+            onKeyDown={handleKeyDown}
           />
         </form>
+
+        {showSuggestions && suggestions.length > 0 && (
+          <div className="absolute left-0 right-0 mt-1.5 bg-card-bg border border-border-color/60 rounded-custom shadow-2xl overflow-hidden z-50 backdrop-blur-md bg-opacity-95">
+            <div className="py-1 divide-y divide-border-color/10 max-h-60 overflow-y-auto">
+              {suggestions.map((stock, index) => {
+                const isActive = index === activeIndex;
+                return (
+                  <div
+                    key={stock.symbol + '-' + index}
+                    onClick={() => handleSelectSuggestion(stock)}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    className={`px-4 py-2.5 flex items-center justify-between text-xs transition-all cursor-pointer ${
+                      isActive 
+                        ? 'bg-secondary-bg text-primary-accent border-l-2 border-primary-accent' 
+                        : 'text-text-secondary hover:bg-secondary-bg/50 hover:text-text-primary'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className={`font-bold uppercase ${isActive ? 'text-primary-accent' : 'text-text-primary'}`}>
+                        {stock.symbol}
+                      </span>
+                      <span className="text-[10px] text-muted truncate max-w-[180px]">
+                        - {stock.name}
+                      </span>
+                    </div>
+                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider ${
+                      stock.isCustomSearch 
+                        ? 'bg-primary-accent/15 text-primary-accent' 
+                        : 'bg-secondary-bg text-muted border border-border-color/30'
+                    }`}>
+                      {stock.sector || 'NSE'}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Right Actions */}

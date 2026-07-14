@@ -8,6 +8,7 @@ import Badge from '../components/ui/Badge';
 import Input from '../components/ui/Input';
 import Dropdown from '../components/ui/Dropdown';
 import { TableSkeleton } from '../components/ui/Loader';
+import Table from '../components/ui/Table';
 import BuySellModal from '../components/BuySellModal';
 import { 
   IoSearch, 
@@ -20,34 +21,16 @@ import {
   IoEye 
 } from 'react-icons/io5';
 
-// Top NIFTY Indian Stocks list
-const topStocks = [
-  { symbol: "RELIANCE", name: "Reliance Industries", sector: "Energy", cap: "large", aiScore: 8.5 },
-  { symbol: "TCS", name: "Tata Consultancy Services", sector: "IT", cap: "large", aiScore: 9.1 },
-  { symbol: "HDFCBANK", name: "HDFC Bank", sector: "Financials", cap: "large", aiScore: 7.8 },
-  { symbol: "ICICIBANK", name: "ICICI Bank", sector: "Financials", cap: "large", aiScore: 8.2 },
-  { symbol: "INFY", name: "Infosys", sector: "IT", cap: "large", aiScore: 8.0 },
-  { symbol: "ITC", name: "ITC", sector: "Consumer Staples", cap: "large", aiScore: 8.7 },
-  { symbol: "SBIN", name: "State Bank of India", sector: "Financials", cap: "large", aiScore: 7.2 },
-  { symbol: "BHARTIARTL", name: "Bharti Airtel", sector: "Communication Services", cap: "large", aiScore: 8.4 },
-  { symbol: "LT", name: "Larsen & Toubro", sector: "Industrials", cap: "large", aiScore: 8.6 },
-  { symbol: "TATAMOTORS", name: "Tata Motors", sector: "Consumer Discretionary", cap: "mid", aiScore: 7.5 },
-  { symbol: "WIPRO", name: "Wipro", sector: "IT", cap: "mid", aiScore: 8.1 },
-  { symbol: "COALINDIA", name: "Coal India", sector: "Energy", cap: "mid", aiScore: 6.9 },
-  { symbol: "ZOMATO", name: "Zomato", sector: "Consumer Discretionary", cap: "mid", aiScore: 7.4 },
-  { symbol: "HAL", name: "Hindustan Aeronautics", sector: "Industrials", cap: "mid", aiScore: 8.9 },
-  { symbol: "SUZLON", name: "Suzlon Energy", sector: "Industrials", cap: "small", aiScore: 5.8 },
-  { symbol: "YESBANK", name: "Yes Bank", sector: "Financials", cap: "small", aiScore: 4.8 },
-  { symbol: "TATACHEM", name: "Tata Chemicals", sector: "Materials", cap: "small", aiScore: 7.0 },
-  { symbol: "MRF", name: "MRF", sector: "Consumer Discretionary", cap: "mid", aiScore: 8.3 }
-];
+import { TOP_STOCKS } from '../constants/stocks';
+
+const topStocks = TOP_STOCKS;
 
 const Explore = () => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSector, setSelectedSector] = useState('all');
   const [selectedCap, setSelectedCap] = useState('all');
-  const [maxPrice, setMaxPrice] = useState(100000);
+  const [maxPrice, setMaxPrice] = useState(150000);
   const [sortBy, setSortBy] = useState('default');
   const [isGridView, setIsGridView] = useState(true);
   const [marketData, setMarketData] = useState({});
@@ -228,14 +211,14 @@ const Explore = () => {
             <input 
               type="range"
               min="10"
-              max="100000"
+              max="150000"
               step="50"
               value={maxPrice}
               onChange={(e) => setMaxPrice(parseInt(e.target.value))}
               className="w-full accent-primary-accent"
             />
             <span className="text-xs font-mono font-bold text-text-primary shrink-0 min-w-[70px] text-right">
-              {maxPrice >= 100000 ? 'Any' : formatCurrency(maxPrice)}
+              {maxPrice >= 150000 ? 'Any' : formatCurrency(maxPrice)}
             </span>
           </div>
 

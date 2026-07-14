@@ -12,6 +12,7 @@ import Transactions from './pages/Transactions';
 import MarketNews from './pages/MarketNews';
 import AIPortfolioAdvisor from './pages/AIPortfolioAdvisor';
 import Settings from './pages/Settings';
+import AIReports from './pages/AIReports';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import { ToastContainer } from './components/ui/Toast';
@@ -52,6 +53,7 @@ function App() {
             <Route path="/transactions" element={<Transactions />} />
             <Route path="/market-news" element={<MarketNews />} />
             <Route path="/ai-advisor" element={<AIPortfolioAdvisor />} />
+            <Route path="/ai-reports" element={<AIReports />} />
             <Route path="/settings" element={<Settings />} />
           </Route>
         </Routes>
