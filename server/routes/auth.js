@@ -107,4 +107,18 @@ router.get('/me', auth, async (req, res) => {
   }
 });
 
+router.post('/reset-balance', auth, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    user.virtualBalance = 1000000;
+    await user.save();
+    res.status(200).json({ message: 'Balance reset successfully', virtualBalance: user.virtualBalance });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error resetting balance' });
+  }
+});
+
 export default router;

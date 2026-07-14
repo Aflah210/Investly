@@ -1,28 +1,59 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #00e5ff;
-  --color-secondary: #8a2be2;
-  --color-dark: #030712;
-  --color-dark-card: #0a0f1c;
-  --color-text-main: #f8fafc;
-  --color-text-muted: #94a3b8;
+  --color-primary-bg: #0F172A;
+  --color-secondary-bg: #111827;
+  --color-card-bg: #1E293B;
+  --color-card-elevated: #273449;
+  --color-border-color: #334155;
+  --color-primary-accent: #3B82F6;
+  --color-secondary-accent: #38BDF8;
+  --color-positive: #22C55E;
+  --color-negative: #EF4444;
+  --color-warning: #F59E0B;
+  --color-text-primary: #F8FAFC;
+  --color-text-secondary: #CBD5E1;
+  --color-muted: #94A3B8;
+  
+  --radius-custom: 12px;
 }
 
 body {
-  background-color: var(--color-dark);
-  background-image: 
-    radial-gradient(circle at 50% 0%, rgba(138, 43, 226, 0.15) 0%, transparent 50%),
-    radial-gradient(circle at 100% 50%, rgba(0, 229, 255, 0.1) 0%, transparent 50%);
-  background-attachment: fixed;
-  color: var(--color-text-main);
-  font-family: 'Inter', system-ui, Avenir, Helvetica, Arial, sans-serif;
+  background-color: #0F172A;
+  color: #F8FAFC;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   margin: 0;
-  display: flex;
-  min-width: 320px;
+  padding: 0;
   min-height: 100vh;
+  overflow-x: hidden;
 }
 
-#root {
-  width: 100%;
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #111827;
+}
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3B82F6;
+}
+
+/* Base custom classes to avoid code repetition */
+.card-gradient {
+  background: linear-gradient(135deg, #1E293B 0%, #111827 100%);
+}
+
+.text-glow-positive {
+  text-shadow: 0 0 10px rgba(34, 197, 94, 0.2);
+}
+
+.text-glow-negative {
+  text-shadow: 0 0 10px rgba(239, 68, 68, 0.2);
 }
